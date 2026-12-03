@@ -28,6 +28,9 @@ export const LAYOUT_BLOCK = 'block';
 /** 紧贴在 {% if %} 前的 Liquid 行内注释。渲染时忽略；编辑器用来恢复块级 */
 export const CONDITION_LAYOUT_BLOCK_MARKER = '{% # ck-layout:block %}';
 
+/** 紧贴在 {% for %} 前的 Liquid 行内注释。渲染时忽略；编辑器用来恢复块级循环 */
+export const LOOP_LAYOUT_BLOCK_MARKER = '{% # ck-layout:loop-block %}';
+
 /** 算子白名单 */
 export const OPERATOR_TRUTHY = 'truthy';
 export const OPERATOR_FALSY = 'falsy';

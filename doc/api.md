@@ -10,7 +10,7 @@
 
 | 方法 | 参数 | 返回值 | 说明 |
 |----|----|-----|----|
-| validateTemplateHtml | `(html: string)` | `{ ok: boolean, error?: string }` | 标签配对 + 语法白名单（`{{ path }}`、`{{ path \| raw }}`、规范形态的 `{% if %}`、`{% else %}`、`{% endif %}`、块级标记注释）+ liquidjs 解析 |
+| validateTemplateHtml | `(html: string)` | `{ ok: boolean, error?: string }` | 标签配对 + 语法白名单（`{{ path }}`、`{{ path \| raw }}`、规范形态的 `{% if %}` / `{% for item in path %}`、`{% else %}`、`{% endif %}` / `{% endfor %}`、条件/循环块级标记注释、`forloop.*` 输出）+ liquidjs 解析 |
 | findUnbalancedTemplateTags | `(text: string)` | string \| null | 只检查 `{{ }}` / `{% %}` 是否配对，合法返回 `null` |
 
 ### 变量语法
@@ -62,3 +62,20 @@
 | LIQUID_IF_OPEN_RE | 匹配 `{% if %}` 开始标签（可带块级标记） |
 | TEMPLATE_CONDITION_CLASS | 数据态条件元素 class |
 | TEMPLATE_CONDITION_*_ATTR | 数据态条件元素属性名：SUBJECT / OPERATOR / VALUE / CLAUSES / JOINER / HAS_ELSE / LAYOUT |
+
+### 循环语法
+
+白名单循环形态：`{% for item in collection.path %}…{% else %}…{% endfor %}`。`item` 为标识符，`collection` 为点路径；可嵌套；允许输出 `{{ forloop.index }}` 等（及 `forloop.parentloop.*`）。不支持 `limit` / `offset` / `reversed` / `break` / `continue` / 区间 `(1..n)`。
+
+| 方法 | 参数 | 返回值 | 说明 |
+|----|----|-----|----|
+| parseForExpression | `(args: string)` | `{ item, collection } \| null` | 解析 `{% for %}` 的 args |
+| buildForExpression | `({ item, collection })` | string | 生成 `item in collection`；非法时返回空串 |
+| formatForBadge | `({ item, collection }, variables?)` | string | 展示文案，如 `item ← 岗位列表` |
+| wrapForEvaluate | `({ item, collection, hasElse, thenHtml, elseHtml, layout })` | string | 拼出完整 `{% for %}…{% else %}…{% endfor %}`；`layout=block` 时前置循环块级标记 |
+| findForMatches | `(text: string)` | `Array<{ start, end, raw, item, collection, hasElse, layout, thenHtml, elseHtml }>` | 找出规范形态的循环块；嵌套用深度计数 |
+
+| 常量 | 说明 |
+|----|----|
+| LOOP_LAYOUT_BLOCK_MARKER | 块级循环前的 Liquid 注释 `{% # ck-layout:loop-block %}`，渲染时忽略 |
+| LIQUID_FOR_OPEN_RE | 匹配 `{% for %}` 开始标签（可带循环块级标记） |
