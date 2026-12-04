@@ -34,6 +34,22 @@
       ]
     },
     {
+      "title": "循环表达式",
+      "description": "用 wrapForEvaluate / findForMatches 生成与识别 {% for %}，支持 forloop 输出与空集合 else",
+      "code": "./loop.js",
+      "scope": [
+        {
+          "name": "_MessageTemplate",
+          "packageName": "@kne/current-lib_message-template",
+          "importStatement": "import * as _MessageTemplate from \"@kne/message-template\""
+        },
+        {
+          "name": "antd",
+          "packageName": "antd"
+        }
+      ]
+    },
+    {
       "title": "HTML 与纯文本互转",
       "description": "htmlToText / textToHtml 在编辑器 HTML 与短信纯文本之间转换，不依赖 DOM，Node 端同样可用",
       "code": "./text.js",

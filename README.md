@@ -2,7 +2,7 @@
 
 ### 描述
 
-邮件 / 短信等消息模板工具：基于 Liquid 的变量与条件语法定义、渲染、HTML 与纯文本互转，前端与 Node 端通用
+邮件 / 短信等消息模板工具：基于 Liquid 的变量、条件与循环语法定义、渲染、HTML 与纯文本互转，前端与 Node 端通用
 
 ### 关键词
 
@@ -18,12 +18,12 @@ npm i --save @kne/message-template
 
 #### 概述
 
-`@kne/message-template` 是邮件、短信等消息模板的公共语法与渲染包，前端和 Node 端都能直接调用。模板语法基于 [Liquid](https://liquidjs.com/)，并收窄为一个白名单子集：只允许变量输出和扁平的 if / else 条件。这样编辑器（如 `components-thirdparty` 的 CKEditor、TemplateEditor）产出的模板，与后端发送时的渲染结果保持一致。
+`@kne/message-template` 是邮件、短信等消息模板的公共语法与渲染包，前端和 Node 端都能直接调用。模板语法基于 [Liquid](https://liquidjs.com/)，并收窄为一个白名单子集：变量输出、扁平的 if / else 条件，以及 `{% for item in path %}` 循环（含 forloop 与空集合 else）。这样编辑器（如 `components-thirdparty` 的 CKEditor、TemplateEditor）产出的模板，与后端发送时的渲染结果保持一致。
 
 #### 主要特性
 
-- **统一的模板语法定义**：变量 `{{ name }}` / `{{ name | raw }}`，条件 `{% if %}…{% else %}…{% endif %}`，算子与连接符白名单
-- **条件表达式双向转换**：结构化 clauses 与 Liquid 表达式互相转换，生成中文展示文案
+- **统一的模板语法定义**：变量 `{{ name }}` / `{{ name | raw }}`，条件 `{% if %}…{% else %}…{% endif %}`，循环 `{% for %}…{% else %}…{% endfor %}`（可嵌套，可输出 `forloop.*`）
+- **条件 / 循环双向转换**：结构化数据与 Liquid 表达式互相转换，生成展示文案
 - **保存前校验**：`validateTemplateHtml` 检查标签配对、语法白名单并用 liquidjs 解析
 - **HTML / 纯文本两种渲染**：HTML 模式自动转义变量，`| raw` 原样输出；文本模式（短信）不转义
 - **HTML 与纯文本互转**：`htmlToText` / `textToHtml` 不依赖 DOM，Node 端也可使用
@@ -184,6 +184,53 @@ render(<ConditionExample />);
 
 ```
 
+- 循环表达式
+- 用 wrapForEvaluate / findForMatches 生成与识别 {% for %}，支持 forloop 输出与空集合 else
+- _MessageTemplate(@kne/current-lib_message-template)[import * as _MessageTemplate from "@kne/message-template"],antd(antd)
+
+```jsx
+const { wrapForEvaluate, findForMatches, formatForBadge, parseForExpression, renderTemplate, validateTemplateHtml } = _MessageTemplate;
+const { Card, Flex, Typography } = antd;
+
+const liquid = wrapForEvaluate({
+  item: 'item',
+  collection: 'roles',
+  thenHtml: '{{ forloop.index }}. {{ item.name }}（{{ item.score }}）\n',
+  hasElse: true,
+  elseHtml: '暂无岗位\n'
+});
+
+const data = {
+  roles: [
+    { name: '前端工程师', score: 92 },
+    { name: '产品经理', score: 88 }
+  ]
+};
+
+const checked = validateTemplateHtml(liquid);
+const output = checked.ok ? renderTemplate(liquid, data, { type: 'text' }) : checked.error;
+const matches = findForMatches(liquid);
+
+const LoopExample = () => (
+  <Flex vertical gap={12}>
+    <Typography.Text>badge：{formatForBadge({ item: 'item', collection: 'roles' }, [{ name: 'roles', label: '岗位列表' }])}</Typography.Text>
+    <Typography.Text type="secondary">parse：{JSON.stringify(parseForExpression('item in roles'))}</Typography.Text>
+    <Card size="small" title="Liquid">
+      <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{liquid}</pre>
+    </Card>
+    <Card size="small" title="渲染结果">
+      <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{output}</pre>
+    </Card>
+    <Typography.Text type="secondary">
+      findForMatches：{matches.length} 处；hasElse={String(matches[0]?.hasElse)}
+    </Typography.Text>
+  </Flex>
+);
+
+render(<LoopExample />);
+
+```
+
 - HTML 与纯文本互转
 - htmlToText / textToHtml 在编辑器 HTML 与短信纯文本之间转换，不依赖 DOM，Node 端同样可用
 - _MessageTemplate(@kne/current-lib_message-template)[import * as _MessageTemplate from "@kne/message-template"],antd(antd)
@@ -232,7 +279,7 @@ render(<TextExample />);
 
 | 方法 | 参数 | 返回值 | 说明 |
 |----|----|-----|----|
-| validateTemplateHtml | `(html: string)` | `{ ok: boolean, error?: string }` | 标签配对 + 语法白名单（`{{ path }}`、`{{ path \| raw }}`、规范形态的 `{% if %}`、`{% else %}`、`{% endif %}`、块级标记注释）+ liquidjs 解析 |
+| validateTemplateHtml | `(html: string)` | `{ ok: boolean, error?: string }` | 标签配对 + 语法白名单（`{{ path }}`、`{{ path \| raw }}`、规范形态的 `{% if %}` / `{% for item in path %}`、`{% else %}`、`{% endif %}` / `{% endfor %}`、条件/循环块级标记注释、`forloop.*` 输出）+ liquidjs 解析 |
 | findUnbalancedTemplateTags | `(text: string)` | string \| null | 只检查 `{{ }}` / `{% %}` 是否配对，合法返回 `null` |
 
 #### 变量语法
@@ -259,6 +306,12 @@ render(<TextExample />);
 | empty | OPERATOR_EMPTY | `name == blank` | name空值 |
 | eq | OPERATOR_EQ | `name == 'value'` | name=value |
 | neq | OPERATOR_NEQ | `name != 'value'` | name≠value |
+| gt | OPERATOR_GT | `name > value` | name>value |
+| gte | OPERATOR_GTE | `name >= value` | name≥value |
+| lt | OPERATOR_LT | `name < value` | name<value |
+| lte | OPERATOR_LTE | `name <= value` | name≤value |
+
+比较类算子（eq / neq / gt / gte / lt / lte）需要 `value`；数字字面量不加引号。长度、序号等数值字段通常用 gt / gte / lt / lte。
 
 | 方法 | 参数 | 返回值 | 说明 |
 |----|----|-----|----|
@@ -266,6 +319,7 @@ render(<TextExample />);
 | buildClauseExpression | `(clause)` | string | 单条 clause 的表达式；subject 非法时返回 `false` |
 | parseConditionExpression | `(expr: string)` | `{ clauses, joiner, subject, operator, value } \| null` | 解析规范形态表达式；混用 and / or 或白名单外写法返回 `null` |
 | parseSingleClauseExpression | `(expr: string)` | `{ subject, operator, value } \| null` | 解析单条 |
+| operatorNeedsValue | `(operator)` | boolean | 是否为需要右侧比较值的算子 |
 | normalizeConditionClauses | `(input, operators?)` | `{ clauses, joiner }` | 归一表单 / 存储数据 / 旧三属性写法 |
 | normalizeOperator / normalizeJoiner | `(value)` | string | 非白名单值回落为 `filled` / `and` |
 | formatConditionBadge | `(input, variables?)` | string | 条件展示文案，如 `手机有值 且 VIP为真` |
@@ -277,6 +331,7 @@ render(<TextExample />);
 | 常量 | 说明 |
 |----|----|
 | DEFAULT_OPERATORS | 全部算子 |
+| VALUE_OPERATORS | 需要比较值的算子（eq / neq / gt / gte / lt / lte） |
 | JOINER_AND / JOINER_OR / DEFAULT_JOINER | 连接符 |
 | DEFAULT_MAX_CLAUSES | 默认最多条件数（5） |
 | LAYOUT_INLINE / LAYOUT_BLOCK | 条件布局 |
@@ -284,3 +339,20 @@ render(<TextExample />);
 | LIQUID_IF_OPEN_RE | 匹配 `{% if %}` 开始标签（可带块级标记） |
 | TEMPLATE_CONDITION_CLASS | 数据态条件元素 class |
 | TEMPLATE_CONDITION_*_ATTR | 数据态条件元素属性名：SUBJECT / OPERATOR / VALUE / CLAUSES / JOINER / HAS_ELSE / LAYOUT |
+
+#### 循环语法
+
+白名单循环形态：`{% for item in collection.path %}…{% else %}…{% endfor %}`。`item` 为标识符，`collection` 为点路径；可嵌套；允许输出 `{{ forloop.index }}` 等（及 `forloop.parentloop.*`）。不支持 `limit` / `offset` / `reversed` / `break` / `continue` / 区间 `(1..n)`。
+
+| 方法 | 参数 | 返回值 | 说明 |
+|----|----|-----|----|
+| parseForExpression | `(args: string)` | `{ item, collection } \| null` | 解析 `{% for %}` 的 args |
+| buildForExpression | `({ item, collection })` | string | 生成 `item in collection`；非法时返回空串 |
+| formatForBadge | `({ item, collection }, variables?)` | string | 展示文案，如 `item ← 岗位列表` |
+| wrapForEvaluate | `({ item, collection, hasElse, thenHtml, elseHtml, layout })` | string | 拼出完整 `{% for %}…{% else %}…{% endfor %}`；`layout=block` 时前置循环块级标记 |
+| findForMatches | `(text: string)` | `Array<{ start, end, raw, item, collection, hasElse, layout, thenHtml, elseHtml }>` | 找出规范形态的循环块；嵌套用深度计数 |
+
+| 常量 | 说明 |
+|----|----|
+| LOOP_LAYOUT_BLOCK_MARKER | 块级循环前的 Liquid 注释 `{% # ck-layout:loop-block %}`，渲染时忽略 |
+| LIQUID_FOR_OPEN_RE | 匹配 `{% for %}` 开始标签（可带循环块级标记） |

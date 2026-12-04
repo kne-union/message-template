@@ -9,8 +9,13 @@ import {
   OPERATOR_EQ,
   OPERATOR_FALSY,
   OPERATOR_FILLED,
+  OPERATOR_GT,
+  OPERATOR_GTE,
+  OPERATOR_LT,
+  OPERATOR_LTE,
   OPERATOR_NEQ,
   OPERATOR_TRUTHY,
+  VALUE_OPERATORS,
   TEMPLATE_CONDITION_CLAUSES_ATTR,
   TEMPLATE_CONDITION_JOINER_ATTR,
   TEMPLATE_CONDITION_OPERATOR_ATTR,
@@ -86,6 +91,18 @@ export const formatClauseBadge = ({ subject, operator, value }, variables = []) 
   if (op === OPERATOR_NEQ) {
     return `${label}≠${value ?? ''}`;
   }
+  if (op === OPERATOR_GT) {
+    return `${label}>${value ?? ''}`;
+  }
+  if (op === OPERATOR_GTE) {
+    return `${label}≥${value ?? ''}`;
+  }
+  if (op === OPERATOR_LT) {
+    return `${label}<${value ?? ''}`;
+  }
+  if (op === OPERATOR_LTE) {
+    return `${label}≤${value ?? ''}`;
+  }
   return label;
 };
 
@@ -148,6 +165,18 @@ export const buildClauseExpression = ({ subject, operator, value }) => {
   if (op === OPERATOR_NEQ) {
     return `${name} != ${quoteLiteral(value)}`;
   }
+  if (op === OPERATOR_GT) {
+    return `${name} > ${quoteLiteral(value)}`;
+  }
+  if (op === OPERATOR_GTE) {
+    return `${name} >= ${quoteLiteral(value)}`;
+  }
+  if (op === OPERATOR_LT) {
+    return `${name} < ${quoteLiteral(value)}`;
+  }
+  if (op === OPERATOR_LTE) {
+    return `${name} <= ${quoteLiteral(value)}`;
+  }
   return name;
 };
 
@@ -162,10 +191,17 @@ const CLAUSE_PATTERNS = [
   [new RegExp(`^(${PATH})\\s*==\\s*false$`), OPERATOR_FALSY],
   [new RegExp(`^(${PATH})\\s*!=\\s*blank$`), OPERATOR_FILLED],
   [new RegExp(`^(${PATH})\\s*==\\s*blank$`), OPERATOR_EMPTY],
+  // 先匹配两字符算子，避免 >= 被拆成 >
+  [new RegExp(`^(${PATH})\\s*>=\\s*(${LITERAL})$`), OPERATOR_GTE],
+  [new RegExp(`^(${PATH})\\s*<=\\s*(${LITERAL})$`), OPERATOR_LTE],
+  [new RegExp(`^(${PATH})\\s*>\\s*(${LITERAL})$`), OPERATOR_GT],
+  [new RegExp(`^(${PATH})\\s*<\\s*(${LITERAL})$`), OPERATOR_LT],
   [new RegExp(`^(${PATH})\\s*==\\s*(${LITERAL})$`), OPERATOR_EQ],
   [new RegExp(`^(${PATH})\\s*!=\\s*(${LITERAL})$`), OPERATOR_NEQ],
   [new RegExp(`^(${PATH})$`), OPERATOR_TRUTHY]
 ];
+
+export const operatorNeedsValue = operator => VALUE_OPERATORS.includes(normalizeOperator(operator));
 
 /** 解析单条规范谓词 → { subject, operator, value } | null */
 export const parseSingleClauseExpression = expr => {
@@ -177,7 +213,7 @@ export const parseSingleClauseExpression = expr => {
   for (const [re, operator] of CLAUSE_PATTERNS) {
     const match = text.match(re);
     if (match) {
-      const value = operator === OPERATOR_EQ || operator === OPERATOR_NEQ ? unquoteLiteral(match[2]) : '';
+      const value = operatorNeedsValue(operator) ? unquoteLiteral(match[2]) : '';
       return { subject: match[1], operator, value };
     }
   }
@@ -239,8 +275,20 @@ const splitTopLevelJoin = text => {
  * → { clauses, joiner, subject, operator, value } | null
  * 兼容字段 subject/operator/value = 首条
  */
+const decodeConditionEntities = text =>
+  String(text ?? '')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0*39;/g, "'")
+    .replace(/&#x0*3[cC];/g, '<')
+    .replace(/&#x0*3[eE];/g, '>')
+    .replace(/&#0*60;/g, '<')
+    .replace(/&#0*62;/g, '>');
+
 export const parseConditionExpression = expr => {
-  const text = String(expr ?? '').trim();
+  const text = decodeConditionEntities(expr).trim();
   if (!text) {
     return null;
   }

@@ -1,5 +1,5 @@
 export type VariableKind = 'interpolate' | 'raw' | 'escape';
-export type ConditionOperator = 'truthy' | 'falsy' | 'filled' | 'empty' | 'eq' | 'neq';
+export type ConditionOperator = 'truthy' | 'falsy' | 'filled' | 'empty' | 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte';
 export type ConditionJoiner = 'and' | 'or';
 export type ConditionLayout = 'inline' | 'block';
 export type TemplateType = 'html' | 'text';
@@ -50,6 +50,23 @@ export interface TemplateConditionMatch extends ParsedCondition {
   elseHtml: string;
 }
 
+export interface ForLoopInput {
+  item?: string;
+  collection?: string;
+}
+
+export interface TemplateForMatch {
+  start: number;
+  end: number;
+  raw: string;
+  item: string;
+  collection: string;
+  hasElse: boolean;
+  layout: ConditionLayout;
+  thenHtml: string;
+  elseHtml: string;
+}
+
 export const VARIABLE_PATH_SOURCE: string;
 export const VARIABLE_PATH_RE: RegExp;
 export const LIQUID_OUTPUT_RE: RegExp;
@@ -68,6 +85,7 @@ export const TEMPLATE_CONDITION_LAYOUT_ATTR: string;
 export const LAYOUT_INLINE: 'inline';
 export const LAYOUT_BLOCK: 'block';
 export const CONDITION_LAYOUT_BLOCK_MARKER: string;
+export const LOOP_LAYOUT_BLOCK_MARKER: string;
 
 export const OPERATOR_TRUTHY: 'truthy';
 export const OPERATOR_FALSY: 'falsy';
@@ -75,7 +93,12 @@ export const OPERATOR_FILLED: 'filled';
 export const OPERATOR_EMPTY: 'empty';
 export const OPERATOR_EQ: 'eq';
 export const OPERATOR_NEQ: 'neq';
+export const OPERATOR_GT: 'gt';
+export const OPERATOR_GTE: 'gte';
+export const OPERATOR_LT: 'lt';
+export const OPERATOR_LTE: 'lte';
 export const DEFAULT_OPERATORS: ConditionOperator[];
+export const VALUE_OPERATORS: ConditionOperator[];
 export const JOINER_AND: 'and';
 export const JOINER_OR: 'or';
 export const DEFAULT_JOINER: 'and';
@@ -96,13 +119,22 @@ export function formatJoinerLabel(joiner?: string): string;
 export function formatConditionBadge(input: ConditionInput, variables?: TemplateVariable[]): string;
 export function buildClauseExpression(clause: Partial<ConditionClause>): string;
 export function buildConditionExpression(input: ConditionInput): string;
+export function operatorNeedsValue(operator?: string): boolean;
 export function parseSingleClauseExpression(expr: string): ConditionClause | null;
 export function parseConditionExpression(expr: string): ParsedCondition | null;
 export function readClausesFromAttributes(getAttr: (name: string) => string | null | undefined): NormalizedCondition;
 export function wrapConditionEvaluate(input: ConditionInput & { hasElse?: boolean; thenHtml?: string; elseHtml?: string }): string;
 export function findConditionMatches(text: string): TemplateConditionMatch[];
 
+export const LIQUID_FOR_OPEN_RE: RegExp;
+export function parseForExpression(args: string): { item: string; collection: string } | null;
+export function buildForExpression(input?: ForLoopInput): string;
+export function formatForBadge(input?: ForLoopInput, variables?: TemplateVariable[]): string;
+export function wrapForEvaluate(input?: ForLoopInput & { hasElse?: boolean; thenHtml?: string; elseHtml?: string; layout?: ConditionLayout }): string;
+export function findForMatches(text: string): TemplateForMatch[];
+
 export function findUnbalancedTemplateTags(text: string): string | null;
+export function decodeLiquidTagEntities(html: string): string;
 export function validateTemplateHtml(html: string): { ok: boolean; error?: string };
 
 export function renderTemplate(template: string, data?: Record<string, any>, options?: { type?: TemplateType }): string;
