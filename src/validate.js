@@ -8,12 +8,38 @@ const TAG_PAIRS = [
   ['{%', '%}']
 ];
 
+/** 还原常见 HTML 实体（含数字形式）；先 amp 再其它，避免二次破坏 */
+const decodeBasicHtmlEntities = text =>
+  String(text ?? '')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0*39;/g, "'")
+    .replace(/&#x0*3[cC];/g, '<')
+    .replace(/&#x0*3[eE];/g, '>')
+    .replace(/&#0*60;/g, '<')
+    .replace(/&#0*62;/g, '>');
+
+/**
+ * 还原 Liquid 标签内被 HTML 序列化成的实体（如 innerHTML 把 > 编成 &gt;）
+ * 只处理 {{ }} / {% %} 内部，不动标签外的 HTML。
+ * liquidjs 会把 `{% if a &gt; 1 %}` 误解析成 filter 并抛 expected "|" before filter。
+ */
+export const decodeLiquidTagEntities = html =>
+  String(html ?? '').replace(/(\{\{|\{%)([\s\S]*?)(\}\}|%\})/g, (full, open, body, close) => {
+    if ((open === '{{' && close !== '}}') || (open === '{%' && close !== '%}')) {
+      return full;
+    }
+    return `${open}${decodeBasicHtmlEntities(body)}${close}`;
+  });
+
 /**
  * 扫描 {{ }} / {% %} 是否配对
  * @returns {string|null} 错误信息；合法则 null
  */
 export const findUnbalancedTemplateTags = text => {
-  const source = String(text ?? '');
+  const source = decodeLiquidTagEntities(text);
   let open = null;
   let index = 0;
 
@@ -123,7 +149,7 @@ const getLiquidEngine = () => {
  * @returns {{ ok: boolean, error?: string }}
  */
 export const validateTemplateHtml = html => {
-  const source = String(html ?? '');
+  const source = decodeLiquidTagEntities(html);
   const unbalanced = findUnbalancedTemplateTags(source);
   if (unbalanced) {
     return { ok: false, error: unbalanced };

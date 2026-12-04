@@ -66,7 +66,20 @@ test('条件表达式构建与解析互逆', () => {
     { subject: 'score', operator: 'neq', value: '10' }
   ]);
   assert.equal(parseConditionExpression('a and b or c'), null);
-  assert.equal(parseConditionExpression('a > 1'), null);
+
+  const compareExpr = buildConditionExpression({
+    clauses: [
+      { subject: 'forloop.length', operator: 'gt', value: 1 },
+      { subject: 'score', operator: 'lte', value: 90 }
+    ]
+  });
+  assert.equal(compareExpr, 'forloop.length > 1 and score <= 90');
+  assert.deepEqual(parseConditionExpression(compareExpr).clauses, [
+    { subject: 'forloop.length', operator: 'gt', value: '1' },
+    { subject: 'score', operator: 'lte', value: '90' }
+  ]);
+  assert.equal(parseConditionExpression('a >= 2').operator, 'gte');
+  assert.equal(parseConditionExpression('a < 3').operator, 'lt');
 });
 
 test('formatConditionBadge 生成展示文案', () => {
@@ -82,6 +95,8 @@ test('formatConditionBadge 生成展示文案', () => {
     ),
     '手机有值 且 isVip为真'
   );
+  assert.equal(formatConditionBadge({ subject: 'forloop.length', operator: 'gt', value: '1' }), 'forloop.length>1');
+  assert.equal(formatConditionBadge({ subject: 'score', operator: 'gte', value: '80' }), 'score≥80');
 });
 
 test('findConditionMatches 识别 if/else 与块级标记', () => {
@@ -136,11 +151,16 @@ test('validateTemplateHtml 白名单校验', () => {
   assert.deepEqual(validateTemplateHtml('<p>{{ name }}{% if a %}x{% else %}y{% endif %}</p>'), { ok: true });
   assert.deepEqual(validateTemplateHtml('{% for i in list %}{{ i }}-{{ forloop.index }}{% endfor %}'), { ok: true });
   assert.deepEqual(validateTemplateHtml('{% # ck-layout:loop-block %}{% for item in roles %}{{ item.name }}{% else %}empty{% endfor %}'), { ok: true });
+  assert.deepEqual(validateTemplateHtml('{% for item in list %}{% if forloop.index > 3 %}x{% endif %}{% endfor %}'), { ok: true });
+  assert.deepEqual(validateTemplateHtml('{% if forloop.length >= 2 %}ok{% endif %}'), { ok: true });
+  assert.deepEqual(validateTemplateHtml('{% if forloop.index &gt; 2 %}x{% endif %}'), { ok: true });
+  assert.deepEqual(validateTemplateHtml(`${'x'.repeat(1700)}{% if forloop.index&gt;2 %}y{% endif %}`), { ok: true });
   assert.equal(validateTemplateHtml('{{ name | upcase }}').ok, false);
   assert.equal(validateTemplateHtml('{% for i in (1..3) %}{% endfor %}').ok, false);
   assert.equal(validateTemplateHtml('{% for i in list limit:2 %}{% endfor %}').ok, false);
   assert.equal(validateTemplateHtml('{{- name }}').ok, false);
   assert.equal(validateTemplateHtml('{% if a %}x').ok, false);
+  assert.equal(validateTemplateHtml('{% if a >>> 1 %}x{% endif %}').ok, false);
   assert.equal(findUnbalancedTemplateTags('{{ name }'), 'unclosed {{');
 });
 

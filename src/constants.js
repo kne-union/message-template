@@ -38,8 +38,15 @@ export const OPERATOR_FILLED = 'filled';
 export const OPERATOR_EMPTY = 'empty';
 export const OPERATOR_EQ = 'eq';
 export const OPERATOR_NEQ = 'neq';
+export const OPERATOR_GT = 'gt';
+export const OPERATOR_GTE = 'gte';
+export const OPERATOR_LT = 'lt';
+export const OPERATOR_LTE = 'lte';
 
-export const DEFAULT_OPERATORS = [OPERATOR_TRUTHY, OPERATOR_FALSY, OPERATOR_FILLED, OPERATOR_EMPTY, OPERATOR_EQ, OPERATOR_NEQ];
+export const DEFAULT_OPERATORS = [OPERATOR_TRUTHY, OPERATOR_FALSY, OPERATOR_FILLED, OPERATOR_EMPTY, OPERATOR_EQ, OPERATOR_NEQ, OPERATOR_GT, OPERATOR_GTE, OPERATOR_LT, OPERATOR_LTE];
+
+/** 需要右侧比较值的算子（等于 / 不等 / 大小比较） */
+export const VALUE_OPERATORS = [OPERATOR_EQ, OPERATOR_NEQ, OPERATOR_GT, OPERATOR_GTE, OPERATOR_LT, OPERATOR_LTE];
 
 /** 扁平多条件连接符 */
 export const JOINER_AND = 'and';

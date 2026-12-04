@@ -37,6 +37,12 @@
 | empty | OPERATOR_EMPTY | `name == blank` | name空值 |
 | eq | OPERATOR_EQ | `name == 'value'` | name=value |
 | neq | OPERATOR_NEQ | `name != 'value'` | name≠value |
+| gt | OPERATOR_GT | `name > value` | name>value |
+| gte | OPERATOR_GTE | `name >= value` | name≥value |
+| lt | OPERATOR_LT | `name < value` | name<value |
+| lte | OPERATOR_LTE | `name <= value` | name≤value |
+
+比较类算子（eq / neq / gt / gte / lt / lte）需要 `value`；数字字面量不加引号。长度、序号等数值字段通常用 gt / gte / lt / lte。
 
 | 方法 | 参数 | 返回值 | 说明 |
 |----|----|-----|----|
@@ -44,6 +50,7 @@
 | buildClauseExpression | `(clause)` | string | 单条 clause 的表达式；subject 非法时返回 `false` |
 | parseConditionExpression | `(expr: string)` | `{ clauses, joiner, subject, operator, value } \| null` | 解析规范形态表达式；混用 and / or 或白名单外写法返回 `null` |
 | parseSingleClauseExpression | `(expr: string)` | `{ subject, operator, value } \| null` | 解析单条 |
+| operatorNeedsValue | `(operator)` | boolean | 是否为需要右侧比较值的算子 |
 | normalizeConditionClauses | `(input, operators?)` | `{ clauses, joiner }` | 归一表单 / 存储数据 / 旧三属性写法 |
 | normalizeOperator / normalizeJoiner | `(value)` | string | 非白名单值回落为 `filled` / `and` |
 | formatConditionBadge | `(input, variables?)` | string | 条件展示文案，如 `手机有值 且 VIP为真` |
@@ -55,6 +62,7 @@
 | 常量 | 说明 |
 |----|----|
 | DEFAULT_OPERATORS | 全部算子 |
+| VALUE_OPERATORS | 需要比较值的算子（eq / neq / gt / gte / lt / lte） |
 | JOINER_AND / JOINER_OR / DEFAULT_JOINER | 连接符 |
 | DEFAULT_MAX_CLAUSES | 默认最多条件数（5） |
 | LAYOUT_INLINE / LAYOUT_BLOCK | 条件布局 |

@@ -1,5 +1,6 @@
 import { Liquid } from 'liquidjs';
 import { parseDocument } from 'htmlparser2';
+import { decodeLiquidTagEntities } from './validate';
 
 let htmlLiquid = null;
 let textLiquid = null;
@@ -35,7 +36,8 @@ const parseCached = (type, template) => {
  */
 export const renderTemplate = (template, data = {}, { type = 'html' } = {}) => {
   const engineType = type === 'text' ? 'text' : 'html';
-  return getEngine(engineType).renderSync(parseCached(engineType, String(template ?? '')), data);
+  const source = decodeLiquidTagEntities(template);
+  return getEngine(engineType).renderSync(parseCached(engineType, source), data);
 };
 
 const escapeHtml = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
